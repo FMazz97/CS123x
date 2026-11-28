@@ -21,6 +21,7 @@ files:
     - "library.json"
     - "library.properties"
     - "assets/**"
+    - "docs/**"
     - "examples/*/platformio.ini"
     - "examples/SimpleScale/**"
     - "examples/SimpleTemperature/**"
