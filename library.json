@@ -139,7 +139,11 @@
       "assets",
       "keywords.txt",
       "idf_component.yml",
-      "examples/*/main/idf_component.yml"
+      "examples/*/main/idf_component.yml",
+      ".gitattributes",
+      ".githooks",
+      ".github",
+      "scripts"
     ]
   },
   "build": {

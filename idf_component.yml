@@ -27,6 +27,10 @@ files:
     - "examples/TestBasic/**"
     - "examples/TestExhaustive/**"
     - "examples/TestGaussian/**"
+    - ".gitattributes"
+    - ".githooks/**"
+    - ".github/**"
+    - "scripts/**"
 
 maintainers:
   - "FMazz97"

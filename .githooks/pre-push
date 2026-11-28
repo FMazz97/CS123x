@@ -1,0 +1,42 @@
+#!/bin/sh
+# Blocks 'git push' of a branch or tag when the release rules are broken for the
+# PUSHED COMMIT (manifests read from the commit, not from the working tree).
+# Enable it in every clone:   git config core.hooksPath .githooks
+# Linux/macOS only run executable hooks; set the bit once, before committing it:
+#   git update-index --chmod=+x .githooks/pre-push
+
+# Pick the first interpreter that actually runs: on Windows, 'python3' can be a
+# Microsoft Store stub that exists but is not Python.
+PY=
+for cand in python3 python py; do
+  if command -v "$cand" >/dev/null 2>&1 && "$cand" -c "import sys" >/dev/null 2>&1; then
+    PY=$cand
+    break
+  fi
+done
+[ -z "$PY" ] && { echo "pre-push: no working Python found, check skipped"; exit 0; }
+
+fetched=0
+zero=0000000000000000000000000000000000000000
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue            # deleting a ref: nothing to check
+  case "$local_ref" in
+    refs/tags/*)  tag="${local_ref#refs/tags/}" ;;
+    refs/heads/*) tag="" ;;                          # branch mode
+    *) continue ;;
+  esac
+  # Tags created elsewhere (e.g. a GitHub Release made on the web) must be known
+  # locally, otherwise the "greater than the highest tag" rule would miss them.
+  # Done only when there is something to check: a push that deletes a ref must not
+  # fetch, or it would restore a tag that was just deleted locally.
+  if [ "$fetched" = 0 ]; then
+    git fetch --tags --quiet </dev/null 2>/dev/null \
+      || echo "pre-push: could not fetch remote tags, using the local ones"
+    fetched=1
+  fi
+  commit=$(git rev-parse "$local_sha^{commit}") || exit 1   # works for annotated tags too
+  echo "pre-push: checking $local_ref"
+  "$PY" scripts/check_versions.py "$tag" --ref "$commit" || exit 1
+done
+exit 0
